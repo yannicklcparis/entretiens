@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Entretiens">
+<meta name="theme-color" content="#FAF9F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Entretiens — test micro</title>
+<style>
+  :root {
+    --bg: #FAF9F6; --ink: #22211D; --soft: #6B6A63; --line: #E4E3DC;
+    --accent: #C6613F; --accent-dark: #AE5133; --ok: #3F7D4E; --ko: #B23B3B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, "Segoe UI", sans-serif;
+    padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 28px);
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--soft); margin: 0 0 20px; font-size: 14px; }
+  .question {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; font-size: 18px; font-weight: 600; margin-bottom: 16px;
+  }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  label { font-size: 14px; color: var(--soft); }
+  select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 24px 0; }
+  #rec {
+    width: 96px; height: 96px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; font: 600 15px -apple-system, sans-serif;
+    box-shadow: 0 4px 14px rgba(198, 97, 63, .35);
+  }
+  #rec:active { background: var(--accent-dark); }
+  #rec.on { background: var(--ink); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 12px rgba(34, 33, 29, .08); } }
+  #timer { font: 600 28px ui-monospace, Menlo, monospace; }
+  #status { color: var(--soft); font-size: 14px; min-height: 20px; text-align: center; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  textarea {
+    width: 100%; min-height: 140px; font: inherit; padding: 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff; resize: vertical;
+  }
+  .interim { color: var(--soft); font-style: italic; min-height: 20px; font-size: 14px; margin-top: 6px; }
+  audio { width: 100%; margin-top: 8px; }
+  .diag { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  .diag li { padding: 6px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+  .diag li span:last-child { text-align: right; }
+  .ok { color: var(--ok); } .ko { color: var(--ko); }
+  #log { font: 12px ui-monospace, Menlo, monospace; color: var(--soft); white-space: pre-wrap; margin-top: 8px; max-height: 160px; overflow: auto; }
+  .hint { font-size: 13px; color: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Test micro et transcription</h1>
+  <p class="sub">Prototype 0 — vérifier que l'iPhone enregistre et transcrit depuis l'écran d'accueil.</p>
+
+  <div class="question" id="question">Présentez-vous en une minute.</div>
+
+  <div class="row">
+    <label for="lang">Langue</label>
+    <select id="lang">
+      <option value="fr-FR">Français</option>
+      <option value="en-US">English</option>
+    </select>
+    <label for="mode">Mode</label>
+    <select id="mode">
+      <option value="both">Transcription + audio</option>
+      <option value="speech">Transcription seule</option>
+      <option value="audio">Audio seul</option>
+    </select>
+  </div>
+
+  <div class="rec-wrap">
+    <button id="rec" type="button">Parler</button>
+    <div id="timer">0:00</div>
+    <div id="status"></div>
+  </div>
+
+  <h2>Transcription (modifiable)</h2>
+  <textarea id="transcript" placeholder="La transcription apparaîtra ici."></textarea>
+  <div class="interim" id="interim"></div>
+
+  <h2>Audio enregistré</h2>
+  <audio id="player" controls hidden></audio>
+  <p class="hint" id="audioHint">Aucun enregistrement pour l'instant.</p>
+
+  <h2>Diagnostic</h2>
+  <ul class="diag" id="diag"></ul>
+  <div id="log"></div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const recBtn = $('rec'), timerEl = $('timer'), statusEl = $('status');
+  const transcriptEl = $('transcript'), interimEl = $('interim');
+  const player = $('player'), audioHint = $('audioHint'), logEl = $('log');
+
+  const QUESTIONS = {
+    'fr-FR': 'Présentez-vous en une minute.',
+    'en-US': 'Tell me about yourself in one minute.'
+  };
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const standalone = window.navigator.standalone === true ||
+    window.matchMedia('(display-mode: standalone)').matches;
+
+  function log(msg) {
+    const t = new Date().toLocaleTimeString('fr-FR');
+    logEl.textContent = `${t}  ${msg}\n` + logEl.textContent;
+  }
+
+  function pickMime() {
+    if (!window.MediaRecorder) return '';
+    const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+    return types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  }
+
+  function renderDiag(extra = {}) {
+    const items = [
+      ['Lancée depuis l\'écran d\'accueil', standalone],
+      ['Contexte sécurisé (HTTPS)', window.isSecureContext],
+      ['Accès micro (getUserMedia)', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)],
+      ['Enregistrement (MediaRecorder)', !!window.MediaRecorder],
+      ['Format audio', pickMime() || 'aucun'],
+      ['Reconnaissance vocale (Web Speech)', !!SR],
+      ...Object.entries(extra)
+    ];
+    $('diag').innerHTML = '';
+    for (const [k, v] of items) {
+      const li = document.createElement('li');
+      const a = document.createElement('span'); a.textContent = k;
+      const b = document.createElement('span');
+      if (typeof v === 'boolean') { b.textContent = v ? 'oui' : 'non'; b.className = v ? 'ok' : 'ko'; }
+      else b.textContent = v;
+      li.append(a, b);
+      $('diag').append(li);
+    }
+  }
+
+  let recording = false, startTs = 0, tick = null;
+  let recognition = null, finalText = '', speechResults = 0;
+  let mediaRecorder = null, chunks = [], stream = null;
+  const diagExtra = {};
+
+  $('lang').addEventListener('change', e => { $('question').textContent = QUESTIONS[e.target.value]; });
+
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function startSpeech(lang) {
+    if (!SR) { log('Web Speech indisponible'); return; }
+    recognition = new SR();
+    recognition.lang = lang;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onstart = () => log('reconnaissance : démarrée');
+    recognition.onresult = ev => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) { finalText += r[0].transcript.trim() + ' '; speechResults++; }
+        else interim += r[0].transcript;
+      }
+      transcriptEl.value = finalText.trim();
+      interimEl.textContent = interim;
+    };
+    recognition.onerror = ev => {
+      log('reconnaissance : erreur ' + ev.error);
+      diagExtra['Dernière erreur reconnaissance'] = ev.error;
+      renderDiag(diagExtra);
+    };
+    recognition.onend = () => {
+      log('reconnaissance : arrêtée');
+      // Safari coupe parfois la reconnaissance : on relance tant qu'on enregistre.
+      if (recording) {
+        try { recognition.start(); log('reconnaissance : relancée'); }
+        catch (e) { log('relance impossible : ' + e.message); }
+      }
+    };
+    try { recognition.start(); } catch (e) { log('démarrage impossible : ' + e.message); }
+  }
+
+  async function startAudio() {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = pickMime();
+    mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    chunks = [];
+    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
+      player.src = URL.createObjectURL(blob);
+      player.hidden = false;
+      audioHint.textContent = `${Math.round(blob.size / 1024)} Ko enregistrés (${blob.type || 'type inconnu'}).`;
+      diagExtra['Audio obtenu'] = blob.size > 0;
+      renderDiag(diagExtra);
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start(1000);
+    log('audio : enregistrement démarré (' + (mediaRecorder.mimeType || 'défaut') + ')');
+  }
+
+  async function start() {
+    const mode = $('mode').value, lang = $('lang').value;
+    finalText = ''; speechResults = 0;
+    transcriptEl.value = ''; interimEl.textContent = '';
+    player.hidden = true;
+    try {
+      if (mode !== 'speech') await startAudio();
+      if (mode !== 'audio') startSpeech(lang);
+    } catch (e) {
+      statusEl.textContent = 'Micro refusé ou indisponible : ' + e.message;
+      log('erreur : ' + e.message);
+      return;
+    }
+    recording = true;
+    recBtn.classList.add('on'); recBtn.textContent = 'Stop';
+    statusEl.textContent = 'Je vous écoute…';
+    startTs = Date.now();
+    tick = setInterval(() => { timerEl.textContent = fmt(Date.now() - startTs); }, 250);
+  }
+
+  function stop() {
+    recording = false;
+    clearInterval(tick);
+    recBtn.classList.remove('on'); recBtn.textContent = 'Parler';
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    const words = (transcriptEl.value.match(/\S+/g) || []).length;
+    const mins = (Date.now() - startTs) / 60000;
+    statusEl.textContent = words
+      ? `${words} mots en ${fmt(Date.now() - startTs)} (${Math.round(words / Math.max(mins, 0.01))} mots/min)`
+      : 'Terminé. Aucun texte reconnu.';
+    if ($('mode').value !== 'audio') {
+      diagExtra['Texte reconnu'] = speechResults > 0 || transcriptEl.value.length > 0;
+      renderDiag(diagExtra);
+    }
+    setTimeout(() => {
+      // Les derniers résultats arrivent parfois après l'arrêt.
+      const w = (transcriptEl.value.match(/\S+/g) || []).length;
+      if (w && !words) statusEl.textContent = `${w} mots reconnus.`;
+    }, 1200);
+  }
+
+  recBtn.addEventListener('click', () => (recording ? stop() : start()));
+  renderDiag();
+  log('page chargée' + (standalone ? ' depuis l\'écran d\'accueil' : ' dans le navigateur'));
+})();
+</script>
+</body>
+</html>
