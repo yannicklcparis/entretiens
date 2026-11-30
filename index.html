@@ -11,7 +11,7 @@
 <style>
   :root {
     --bg: #FAF9F6; --card: #FFFFFF; --ink: #22211D; --soft: #6B6A63; --line: #E4E3DC;
-    --accent: #C6613F; --accent-dark: #AE5133; --ok: #3F7D4E; --ko: #B23B3B;
+    --accent: #C6613F; --accent-dark: #AE5133; --ok: #3F7D4E; --ko: #B23B3B; --tint: #F6E9E3;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -21,9 +21,10 @@
   }
   main { max-width: 560px; margin: 0 auto; }
   h1 { font-size: 24px; margin: 4px 0 4px; }
-  h2 { font-size: 15px; margin: 26px 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
-  .sub { color: var(--soft); margin: 0 0 18px; font-size: 14px; }
+  h2 { font-size: 13px; margin: 26px 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
+  .sub { color: var(--soft); margin: 0 0 16px; font-size: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card + .card { margin-top: 10px; }
   .question { font-size: 18px; font-weight: 600; }
   label { display: block; font-size: 14px; color: var(--soft); margin: 12px 0 6px; }
   input[type=text], input[type=password], input[type=number], select, textarea {
@@ -31,31 +32,53 @@
     border-radius: 10px; background: #fff; color: var(--ink);
   }
   textarea { min-height: 120px; resize: vertical; }
-  .row { display: flex; gap: 10px; align-items: center; }
-  .row > * { flex: 1; }
+  .row { display: flex; gap: 10px; align-items: flex-end; }
+  .row > * { flex: 1; min-width: 0; }
   .keyrow { display: flex; gap: 8px; }
   .keyrow input { flex: 1; }
-  button { font: 600 15px -apple-system, sans-serif; border-radius: 10px; padding: 11px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button { font: 600 15px -apple-system, sans-serif; border-radius: 10px; padding: 11px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.primary:active { background: var(--accent-dark); }
-  button.small { padding: 8px 10px; font-size: 13px; }
+  button.small { padding: 7px 10px; font-size: 13px; }
+  button.link { border: none; background: none; padding: 6px 0; color: var(--accent); }
   button.danger { color: var(--ko); }
+  button:disabled { opacity: .5; }
   .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .buttons.stretch > * { flex: 1; }
   .msg { font-size: 14px; margin-top: 8px; min-height: 20px; }
   .ok { color: var(--ok); } .ko { color: var(--ko); } .muted { color: var(--soft); }
-  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 22px 0 8px; }
-  #rec {
+  .seg { display: flex; background: #EFEDE7; border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: none; background: none; padding: 8px; font-size: 14px; color: var(--soft); }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .ctx { display: block; width: 100%; text-align: left; font-weight: 400; }
+  .ctx-title { font-weight: 600; font-size: 16px; }
+  .ctx-meta { font-size: 13px; color: var(--soft); margin-top: 2px; }
+  .pill { display: inline-block; font-size: 12px; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-right: 4px; }
+  ul.plain { margin: 0; padding-left: 18px; }
+  ul.plain li { margin: 4px 0; }
+  .q { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: none; }
+  .q .num { color: var(--soft); font-size: 13px; min-width: 20px; padding-top: 2px; }
+  .q .txt { flex: 1; }
+  .q .cat { font-size: 12px; color: var(--soft); }
+  .q textarea { min-height: 70px; }
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 22px 0 8px; }
+  .rec {
     width: 96px; height: 96px; border-radius: 50%; border: none; padding: 0;
     background: var(--accent); color: #fff; font: 600 15px -apple-system, sans-serif;
     box-shadow: 0 4px 14px rgba(198, 97, 63, .35);
   }
-  #rec.on { background: var(--ink); animation: pulse 1.4s infinite; }
-  #rec:disabled { opacity: .5; }
+  .rec.on { background: var(--ink); animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 12px rgba(34, 33, 29, .08); } }
-  #timer { font: 600 28px ui-monospace, Menlo, monospace; }
-  #recStatus { color: var(--soft); font-size: 14px; text-align: center; min-height: 20px; }
+  .timer { font: 600 28px ui-monospace, Menlo, monospace; }
+  .timer.over { color: var(--ko); }
+  .target { font-size: 13px; color: var(--soft); }
+  .status { color: var(--soft); font-size: 14px; text-align: center; min-height: 20px; }
+  .progress { font-size: 13px; color: var(--soft); margin-bottom: 8px; }
   audio { width: 100%; margin-top: 10px; }
   .hidden { display: none !important; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   nav {
     position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(250, 249, 246, .96);
     border-top: 1px solid var(--line); padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px);
@@ -64,50 +87,133 @@
   nav button { flex: 1; border: none; background: none; color: var(--soft); font-weight: 600; }
   nav button.active { color: var(--accent); }
   .version { font-size: 12px; color: var(--soft); text-align: center; margin-top: 28px; }
+  .empty { color: var(--soft); font-size: 14px; text-align: center; padding: 18px 8px; }
 </style>
 </head>
 <body>
 <main>
 
-  <!-- ENTRAÎNEMENT -->
+  <!-- ========== ENTRAÎNEMENT ========== -->
   <section id="tab-train">
-    <h1>Entraînement</h1>
-    <p class="sub">Étape 1 : test de la transcription. Les contextes et la notation arrivent aux étapes suivantes.</p>
 
-    <div class="card question" id="question">Présentez-vous en une minute.</div>
+    <!-- Accueil -->
+    <div id="v-home">
+      <h1>Entraînement</h1>
+      <p class="sub">Choisis un contexte d'entretien, ou crée-en un nouveau.</p>
+      <button class="primary" type="button" id="newCtxBtn" style="width:100%">Nouveau contexte</button>
+      <h2>Mes contextes</h2>
+      <div id="ctxList"></div>
+    </div>
 
-    <div class="row">
-      <div>
-        <label for="lang">Langue de la réponse</label>
-        <select id="lang">
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-        </select>
+    <!-- Nouveau contexte -->
+    <div id="v-new" class="hidden">
+      <button class="link" type="button" data-back="home">‹ Retour</button>
+      <h1>Nouveau contexte</h1>
+      <p class="sub">Claude prépare les attentes du poste et une liste de questions, que tu pourras modifier.</p>
+      <div class="seg" id="typeSeg">
+        <button type="button" class="on" data-type="standard">Standard</button>
+        <button type="button" data-type="specific">Offre précise</button>
+      </div>
+
+      <div id="stdFields">
+        <label for="role">Type de poste</label>
+        <select id="role"></select>
+        <label for="sector">Secteur</label>
+        <select id="sector"></select>
+      </div>
+
+      <div id="specFields" class="hidden">
+        <label for="company">Entreprise</label>
+        <input type="text" id="company" placeholder="Nom de l'entreprise">
+        <label for="posting">Texte de l'offre</label>
+        <textarea id="posting" placeholder="Colle ici la description du poste." style="min-height:180px"></textarea>
+      </div>
+
+      <label for="ctxLang">Langue de l'entretien</label>
+      <select id="ctxLang">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </select>
+
+      <div class="buttons stretch">
+        <button class="primary" type="button" id="genBtn">Générer les questions</button>
+      </div>
+      <div class="msg" id="genMsg"></div>
+    </div>
+
+    <!-- Détail d'un contexte -->
+    <div id="v-ctx" class="hidden">
+      <button class="link" type="button" data-back="home">‹ Contextes</button>
+      <h1 id="ctxTitle"></h1>
+      <p class="sub" id="ctxSub"></p>
+
+      <div class="buttons stretch">
+        <button class="primary" type="button" id="pitchBtn">Pitch</button>
+        <button class="primary" type="button" id="qBtn">5 questions</button>
+      </div>
+
+      <h2>Attentes clés du poste</h2>
+      <div class="card"><ul class="plain" id="ctxExp"></ul></div>
+
+      <h2>Questions <span id="qCount"></span></h2>
+      <div class="card" id="qList"></div>
+      <div class="card">
+        <label for="newQ" style="margin-top:0">Ajouter une question</label>
+        <textarea id="newQ" style="min-height:60px" placeholder="Ta question"></textarea>
+        <div class="buttons"><button type="button" id="addQBtn">Ajouter</button></div>
+      </div>
+
+      <div class="buttons">
+        <button type="button" class="danger" id="delCtxBtn">Supprimer ce contexte</button>
       </div>
     </div>
 
-    <div class="rec-wrap">
-      <button id="rec" type="button">Parler</button>
-      <div id="timer">0:00</div>
-      <div id="recStatus"></div>
+    <!-- Séance -->
+    <div id="v-session" class="hidden">
+      <button class="link" type="button" id="quitBtn">‹ Quitter la séance</button>
+      <div class="progress" id="sessProgress"></div>
+      <div class="card question" id="sessQuestion"></div>
+
+      <div class="rec-wrap">
+        <button class="rec" id="rec" type="button">Parler</button>
+        <div class="timer" id="timer">0:00</div>
+        <div class="target" id="target"></div>
+        <div class="status" id="recStatus"></div>
+      </div>
+
+      <div id="answerBlock" class="hidden">
+        <label for="transcript">Transcription (modifiable)</label>
+        <textarea id="transcript"></textarea>
+        <div class="msg muted" id="stats"></div>
+        <audio id="player" controls></audio>
+        <div class="buttons stretch">
+          <button type="button" id="retryBtn">Réessayer</button>
+          <button type="button" class="primary" id="nextBtn">Suivante</button>
+        </div>
+      </div>
     </div>
 
-    <div id="resultBlock" class="hidden">
-      <label for="transcript">Transcription (modifiable)</label>
-      <textarea id="transcript"></textarea>
-      <div class="msg muted" id="stats"></div>
-      <audio id="player" controls></audio>
+    <!-- Fin de séance -->
+    <div id="v-done" class="hidden">
+      <h1>Séance terminée</h1>
+      <p class="sub" id="doneSub"></p>
+      <div class="card">
+        <p style="margin:0">Tes réponses sont enregistrées sur cet iPhone. La notation selon la grille arrive à la prochaine étape.</p>
+      </div>
+      <div class="buttons stretch">
+        <button type="button" class="primary" id="doneBtn">Retour au contexte</button>
+      </div>
     </div>
   </section>
 
-  <!-- RÉGLAGES -->
+  <!-- ========== RÉGLAGES ========== -->
   <section id="tab-settings" class="hidden">
     <h1>Réglages</h1>
-    <p class="sub">Tout est enregistré uniquement dans Safari, sur cet iPhone.</p>
+    <p class="sub">Tout est enregistré uniquement dans ce navigateur, sur cet appareil.</p>
 
     <h2>Clés API</h2>
     <div class="card">
-      <label for="routerKey">Clé OpenRouter (transcription)</label>
+      <label for="routerKey" style="margin-top:0">Clé OpenRouter (transcription)</label>
       <div class="keyrow">
         <input type="password" id="routerKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-or-…">
         <button class="small" type="button" data-toggle="routerKey">Voir</button>
@@ -117,7 +223,7 @@
         <option value="mistralai/voxtral-mini-transcribe">Mistral Voxtral (recommandé)</option>
         <option value="openai/gpt-4o-transcribe">OpenAI GPT-4o Transcribe</option>
       </select>
-      <label for="claudeKey">Clé Claude (notation)</label>
+      <label for="claudeKey">Clé Claude (questions et notation)</label>
       <div class="keyrow">
         <input type="password" id="claudeKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…">
         <button class="small" type="button" data-toggle="claudeKey">Voir</button>
@@ -133,14 +239,14 @@
     <div class="card">
       <div class="row">
         <div>
-          <label for="defLang">Langue par défaut</label>
+          <label for="defLang" style="margin-top:0">Langue par défaut</label>
           <select id="defLang">
             <option value="fr">Français</option>
             <option value="en">English</option>
           </select>
         </div>
         <div>
-          <label for="pitchMin">Durée du pitch (min)</label>
+          <label for="pitchMin" style="margin-top:0">Durée du pitch (min)</label>
           <input type="number" id="pitchMin" min="1" max="10" step="0.5" value="2">
         </div>
       </div>
@@ -148,7 +254,7 @@
 
     <h2>Mon profil</h2>
     <div class="card">
-      <label for="cv">CV (texte collé)</label>
+      <label for="cv" style="margin-top:0">CV (texte collé)</label>
       <textarea id="cv" placeholder="Colle ici le texte de ton CV."></textarea>
       <label for="star">Histoires STAR</label>
       <textarea id="star" placeholder="Une histoire par paragraphe : situation, tâche, action, résultat."></textarea>
@@ -161,7 +267,7 @@
 
     <h2>Données</h2>
     <div class="card">
-      <p class="muted" style="margin:0;font-size:14px">L'export sert de sauvegarde. Il ne contient pas les clés API.</p>
+      <p class="muted" style="margin:0;font-size:14px">L'export sert de sauvegarde. Il ne contient ni les clés API ni l'audio.</p>
       <div class="buttons">
         <button type="button" id="exportBtn">Exporter</button>
         <button type="button" id="importBtn">Importer</button>
@@ -171,7 +277,7 @@
       <div class="msg" id="dataMsg"></div>
     </div>
 
-    <p class="version">Version 0.2 · étape 1</p>
+    <p class="version">Version 0.3 · étapes 2 et 3</p>
   </section>
 </main>
 
@@ -184,9 +290,41 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const c of kids) if (c != null) n.append(c);
+    return n;
+  }
+  function say(node, text, cls) { node.textContent = text; node.className = 'msg ' + (cls || ''); }
+
+  // ---------- Référentiels ----------
+  const ROLES = [
+    'Directeur produit / Head of Product',
+    'Directeur Business Operations',
+    'Product Manager senior',
+    'Use Case Owner / AI Product Owner'
+  ];
+  const SECTORS = ['IA et data', 'ESG et climat', 'SaaS B2B et fintech'];
+  const CATS = {
+    fr: { motivation: 'Motivation', experience: 'Expérience', situation: 'Mise en situation', competences: 'Compétences', pitch: 'Pitch', perso: 'Ajoutée' },
+    en: { motivation: 'Motivation', experience: 'Experience', situation: 'Situational', competences: 'Skills', pitch: 'Pitch', perso: 'Added' }
+  };
+  const PITCH_Q = {
+    fr: 'Présentez-vous et expliquez pourquoi ce poste vous intéresse.',
+    en: 'Introduce yourself and explain why this role interests you.'
+  };
+  ROLES.forEach(r => $('role').append(el('option', { value: r, text: r })));
+  SECTORS.forEach(s => $('sector').append(el('option', { value: s, text: s })));
 
   // ---------- Stockage (IndexedDB) ----------
-  const DB_NAME = 'entretiens', DB_VERSION = 1;
+  const DB_NAME = 'entretiens', DB_VERSION = 2;
   let dbPromise = null;
   function db() {
     if (!dbPromise) {
@@ -196,6 +334,8 @@
           const d = req.result;
           if (!d.objectStoreNames.contains('settings')) d.createObjectStore('settings');
           if (!d.objectStoreNames.contains('answers')) d.createObjectStore('answers', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('contexts')) d.createObjectStore('contexts', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('sessions')) d.createObjectStore('sessions', { keyPath: 'id' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -207,40 +347,31 @@
     const d = await db();
     return new Promise((resolve, reject) => {
       const t = d.transaction(store, mode);
-      const s = t.objectStore(store);
-      const out = fn(s);
+      const out = fn(t.objectStore(store));
       t.oncomplete = () => resolve(out && 'result' in out ? out.result : undefined);
       t.onerror = () => reject(t.error);
     });
   }
   const getSetting = k => tx('settings', 'readonly', s => s.get(k));
   const setSetting = (k, v) => tx('settings', 'readwrite', s => s.put(v, k));
-  const allAnswers = () => tx('answers', 'readonly', s => s.getAll());
+  const put = (store, obj) => tx(store, 'readwrite', s => s.put(obj));
+  const get = (store, id) => tx(store, 'readonly', s => s.get(id));
+  const all = store => tx(store, 'readonly', s => s.getAll());
+  const del = (store, id) => tx(store, 'readwrite', s => s.delete(id));
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+  // ---------- Réglages ----------
   const SETTING_FIELDS = ['defLang', 'pitchMin', 'cv', 'star', 'sttModel'];
   const KEY_FIELDS = ['routerKey', 'claudeKey'];
-
   async function loadSettings() {
     for (const f of [...SETTING_FIELDS, ...KEY_FIELDS]) {
       const v = await getSetting(f);
-      if (v !== undefined && v !== null) $(f).value = v;
+      if (v !== undefined && v !== null && v !== '') $(f).value = v;
     }
-    $('lang').value = $('defLang').value || 'fr';
-    updateQuestion();
+    $('ctxLang').value = $('defLang').value || 'fr';
   }
-  async function saveFields(fields) {
-    for (const f of fields) await setSetting(f, $(f).value.trim());
-  }
-
-  // ---------- Onglets ----------
-  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
-    $('tab-train').classList.toggle('hidden', b.dataset.tab !== 'train');
-    $('tab-settings').classList.toggle('hidden', b.dataset.tab !== 'settings');
-    window.scrollTo(0, 0);
-  }));
+  async function saveFields(fields) { for (const f of fields) await setSetting(f, $(f).value.trim()); }
 
   document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
     const input = $(b.dataset.toggle);
@@ -249,16 +380,18 @@
     b.textContent = show ? 'Masquer' : 'Voir';
   }));
 
-  function say(el, text, cls) { el.textContent = text; el.className = 'msg ' + (cls || ''); }
-
-  // ---------- Test des clés ----------
+  async function apiError(r) {
+    const j = await r.json().catch(() => ({}));
+    const e = j.error;
+    return new Error((e && (e.message || (typeof e === 'string' ? e : ''))) || ('HTTP ' + r.status));
+  }
   async function testRouter(key) {
     const r = await fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: 'Bearer ' + key } });
-    if (r.ok) return 'ok';
-    const j = await r.json().catch(() => ({}));
-    throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    if (!r.ok) throw await apiError(r);
   }
-  async function testClaude(key) {
+  async function callClaude({ system, user, maxTokens = 3000, model = 'claude-sonnet-5-5', key }) {
+    key = key || (await getSetting('claudeKey')) || '';
+    if (!key) throw new Error('aucune clé Claude. Ajoute-la dans Réglages.');
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -267,22 +400,27 @@
         'anthropic-dangerous-direct-browser-access': 'true',
         'content-type': 'application/json'
       },
-      body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'Réponds OK.' }] })
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] })
     });
-    if (r.ok) return 'ok';
-    const j = await r.json().catch(() => ({}));
-    throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    if (!r.ok) throw await apiError(r);
+    const j = await r.json();
+    return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  }
+  function parseJSON(text) {
+    const s = text.indexOf('{'), e = text.lastIndexOf('}');
+    if (s < 0 || e < s) throw new Error('réponse inattendue de Claude');
+    return JSON.parse(text.slice(s, e + 1));
   }
 
   $('testKeys').addEventListener('click', async () => {
-    await saveFields(KEY_FIELDS);
-    await saveFields(['sttModel']);
-    const ok = $('routerKey').value.trim(), ck = $('claudeKey').value.trim();
-    say($('routerMsg'), ok ? 'OpenRouter : test en cours…' : 'OpenRouter : aucune clé saisie.', ok ? 'muted' : 'ko');
+    await saveFields([...KEY_FIELDS, 'sttModel']);
+    const rk = $('routerKey').value.trim(), ck = $('claudeKey').value.trim();
+    say($('routerMsg'), rk ? 'OpenRouter : test en cours…' : 'OpenRouter : aucune clé saisie.', rk ? 'muted' : 'ko');
     say($('claudeMsg'), ck ? 'Claude : test en cours…' : 'Claude : aucune clé saisie.', ck ? 'muted' : 'ko');
-    if (ok) testRouter(ok).then(() => say($('routerMsg'), 'OpenRouter : clé valide ✓', 'ok'))
+    if (rk) testRouter(rk).then(() => say($('routerMsg'), 'OpenRouter : clé valide ✓', 'ok'))
       .catch(e => say($('routerMsg'), 'OpenRouter : ' + e.message, 'ko'));
-    if (ck) testClaude(ck).then(() => say($('claudeMsg'), 'Claude : clé valide ✓', 'ok'))
+    if (ck) callClaude({ system: 'Réponds par OK.', user: 'Test', maxTokens: 5, model: 'claude-haiku-5-5', key: ck })
+      .then(() => say($('claudeMsg'), 'Claude : clé valide ✓', 'ok'))
       .catch(e => say($('claudeMsg'), 'Claude : ' + e.message, 'ko'));
   });
 
@@ -296,14 +434,15 @@
   $('exportBtn').addEventListener('click', async () => {
     const settings = {};
     for (const f of SETTING_FIELDS) settings[f] = (await getSetting(f)) ?? '';
-    const answers = (await allAnswers()).map(a => ({ ...a, audio: undefined }));
-    const data = { app: 'entretiens', version: 1, exportedAt: new Date().toISOString(), settings, answers };
+    const answers = (await all('answers')).map(a => { const c = { ...a }; delete c.audio; return c; });
+    const data = {
+      app: 'entretiens', version: 2, exportedAt: new Date().toISOString(),
+      settings, contexts: await all('contexts'), sessions: await all('sessions'), answers
+    };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'entretiens-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+    const a = el('a', { href: URL.createObjectURL(blob), download: 'entretiens-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json' });
     document.body.append(a); a.click(); a.remove();
-    say($('dataMsg'), 'Export prêt (sans les clés API).', 'ok');
+    say($('dataMsg'), 'Export prêt (sans clés API ni audio).', 'ok');
   });
   $('importBtn').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', async e => {
@@ -312,8 +451,15 @@
     try {
       const data = JSON.parse(await file.text());
       if (data.app !== 'entretiens') throw new Error('fichier non reconnu');
-      for (const f of SETTING_FIELDS) if (typeof data.settings?.[f] === 'string' || typeof data.settings?.[f] === 'number') await setSetting(f, String(data.settings[f]));
+      for (const f of SETTING_FIELDS) {
+        const v = data.settings && data.settings[f];
+        if (typeof v === 'string' || typeof v === 'number') await setSetting(f, String(v));
+      }
+      for (const store of ['contexts', 'sessions', 'answers']) {
+        for (const o of (Array.isArray(data[store]) ? data[store] : [])) if (o && typeof o.id === 'string') await put(store, o);
+      }
       await loadSettings();
+      await renderHome();
       say($('dataMsg'), 'Import réussi.', 'ok');
     } catch (err) {
       say($('dataMsg'), 'Import impossible : ' + err.message, 'ko');
@@ -321,46 +467,240 @@
     e.target.value = '';
   });
   $('wipeBtn').addEventListener('click', async () => {
-    if (!confirm('Effacer toutes les données de l\'app, clés API comprises ?')) return;
+    if (!confirm('Effacer toutes les données de l\'app, clés API, contextes et réponses compris ?')) return;
     (await db()).close(); dbPromise = null;
     await new Promise(r => { const q = indexedDB.deleteDatabase(DB_NAME); q.onsuccess = q.onerror = q.onblocked = () => r(); });
     for (const f of [...SETTING_FIELDS, ...KEY_FIELDS]) $(f).value = '';
-    $('pitchMin').value = '2'; $('defLang').value = 'fr';
+    $('pitchMin').value = '2'; $('defLang').value = 'fr'; $('sttModel').value = 'mistralai/voxtral-mini-transcribe';
+    await renderHome();
     say($('dataMsg'), 'Toutes les données ont été effacées.', 'ok');
   });
 
-  // ---------- Enregistrement + transcription ----------
-  const QUESTIONS = { fr: 'Présentez-vous en une minute.', en: 'Tell me about yourself in one minute.' };
-  function updateQuestion() { $('question').textContent = QUESTIONS[$('lang').value] || QUESTIONS.fr; }
-  $('lang').addEventListener('change', updateQuestion);
+  // ---------- Navigation ----------
+  const VIEWS = ['home', 'new', 'ctx', 'session', 'done'];
+  function showView(v) {
+    VIEWS.forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.back === 'home') renderHome();
+    showView(b.dataset.back);
+  }));
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    if (recording) return;
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+    $('tab-train').classList.toggle('hidden', b.dataset.tab !== 'train');
+    $('tab-settings').classList.toggle('hidden', b.dataset.tab !== 'settings');
+    window.scrollTo(0, 0);
+  }));
 
-  let recording = false, startTs = 0, tick = null, mediaRecorder = null, chunks = [], stream = null, durationMs = 0;
-  const fmt = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  // ---------- Accueil : liste des contextes ----------
+  function ctxLabel(c) {
+    return c.type === 'specific' ? (c.company || 'Offre') : c.role;
+  }
+  async function renderHome() {
+    const list = (await all('contexts')).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    const box = $('ctxList');
+    box.innerHTML = '';
+    if (!list.length) {
+      box.append(el('div', { class: 'empty', text: 'Aucun contexte pour l\'instant. Commence par en créer un.' }));
+      return;
+    }
+    for (const c of list) {
+      const meta = c.type === 'specific'
+        ? `Offre précise · ${c.lang === 'en' ? 'English' : 'Français'} · ${c.questions.length} questions`
+        : `${c.sector} · ${c.lang === 'en' ? 'English' : 'Français'} · ${c.questions.length} questions`;
+      box.append(el('button', { type: 'button', class: 'card ctx', onclick: () => openCtx(c.id) },
+        el('div', { class: 'ctx-title', text: c.title || ctxLabel(c) }),
+        el('div', { class: 'ctx-meta', text: meta })));
+    }
+  }
+
+  // ---------- Nouveau contexte ----------
+  let newType = 'standard';
+  $('typeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    newType = b.dataset.type;
+    $('typeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('stdFields').classList.toggle('hidden', newType !== 'standard');
+    $('specFields').classList.toggle('hidden', newType !== 'specific');
+  }));
+  $('newCtxBtn').addEventListener('click', () => {
+    say($('genMsg'), '');
+    $('ctxLang').value = $('defLang').value || 'fr';
+    showView('new');
+  });
+
+  $('genBtn').addEventListener('click', async () => {
+    const lang = $('ctxLang').value;
+    const ctx = { id: uid(), type: newType, lang, createdAt: new Date().toISOString() };
+    if (newType === 'standard') {
+      ctx.role = $('role').value; ctx.sector = $('sector').value;
+    } else {
+      ctx.company = $('company').value.trim(); ctx.posting = $('posting').value.trim();
+      if (!ctx.posting) { say($('genMsg'), 'Colle le texte de l\'offre.', 'ko'); return; }
+    }
+    $('genBtn').disabled = true;
+    $('genMsg').className = 'msg muted';
+    $('genMsg').replaceChildren(el('span', { class: 'spinner' }), 'Claude prépare les questions… (20 à 40 secondes)');
+    try {
+      const out = await generateContext(ctx);
+      ctx.title = String(out.title || ctxLabel(ctx)).slice(0, 80);
+      ctx.expectations = (Array.isArray(out.expectations) ? out.expectations : []).map(String).slice(0, 6);
+      ctx.questions = (Array.isArray(out.questions) ? out.questions : [])
+        .filter(q => q && q.text)
+        .map(q => ({ id: uid(), text: String(q.text), category: CATS.fr[q.category] ? q.category : 'experience' }));
+      if (!ctx.questions.length) throw new Error('aucune question reçue');
+      await put('contexts', ctx);
+      $('company').value = ''; $('posting').value = '';
+      say($('genMsg'), '');
+      openCtx(ctx.id);
+    } catch (e) {
+      say($('genMsg'), 'Génération impossible : ' + e.message, 'ko');
+    } finally {
+      $('genBtn').disabled = false;
+    }
+  });
+
+  async function generateContext(ctx) {
+    const cv = ((await getSetting('cv')) || '').slice(0, 6000);
+    const langName = ctx.lang === 'en' ? 'anglais' : 'français';
+    const n = ctx.type === 'standard' ? 12 : 10;
+    const system = 'Tu es un recruteur expérimenté qui prépare des entretiens pour des postes de management produit et d\'opérations. ' +
+      'Tu réponds uniquement avec un objet JSON valide, sans texte autour ni balises de code.';
+    let user = ctx.type === 'standard'
+      ? `Poste : ${ctx.role}\nSecteur : ${ctx.sector}\n`
+      : `Entreprise : ${ctx.company || 'non précisée'}\nOffre d'emploi :\n"""\n${ctx.posting.slice(0, 12000)}\n"""\n`;
+    if (cv) user += `\nCV du candidat (pour cibler certaines questions sur son parcours) :\n"""\n${cv}\n"""\n`;
+    user += `\nPrépare l'entretien en ${langName}. Renvoie exactement ce JSON :\n` +
+      `{"title": "titre court du contexte (poste, et entreprise si connue)",\n` +
+      ` "expectations": ["3 à 5 attentes clés du recruteur pour ce poste, une phrase chacune"],\n` +
+      ` "questions": [{"text": "question posée par le recruteur", "category": "motivation | experience | situation | competences"}]}\n` +
+      `Donne ${n} questions réalistes, variées et propres à ce poste : environ 2 de motivation, 4 sur l'expérience passée (à raconter avec un exemple), ` +
+      `3 mises en situation et ${n - 9} sur les compétences. Formule chaque question comme un recruteur la dirait à l'oral. ` +
+      `Le titre, les attentes et les questions sont en ${langName}.`;
+    return parseJSON(await callClaude({ system, user, maxTokens: 3000 }));
+  }
+
+  // ---------- Détail d'un contexte ----------
+  let current = null;
+  async function openCtx(id) {
+    current = await get('contexts', id);
+    if (!current) { await renderHome(); showView('home'); return; }
+    renderCtx();
+    showView('ctx');
+  }
+  function renderCtx() {
+    const c = current, cats = CATS[c.lang] || CATS.fr;
+    $('ctxTitle').textContent = c.title || ctxLabel(c);
+    $('ctxSub').textContent = (c.type === 'specific' ? 'Offre précise' : `${c.role} · ${c.sector}`) +
+      ' · ' + (c.lang === 'en' ? 'English' : 'Français');
+    $('ctxExp').replaceChildren(...(c.expectations || []).map(t => el('li', { text: t })));
+    if (!(c.expectations || []).length) $('ctxExp').append(el('li', { class: 'muted', text: 'Aucune attente enregistrée.' }));
+    $('qCount').textContent = `(${c.questions.length})`;
+    $('qBtn').textContent = `${Math.min(5, c.questions.length)} questions`;
+    $('qBtn').disabled = !c.questions.length;
+    $('qList').replaceChildren(...c.questions.map((q, i) => questionRow(q, i, cats)));
+  }
+  function questionRow(q, i, cats) {
+    const txt = el('div', { class: 'txt' },
+      el('div', { text: q.text }),
+      el('div', { class: 'cat', text: cats[q.category] || '' }));
+    const editBtn = el('button', { type: 'button', class: 'small', text: 'Modifier' });
+    const delBtn = el('button', { type: 'button', class: 'small danger', text: '✕', 'aria-label': 'Supprimer' });
+    const row = el('div', { class: 'q' }, el('div', { class: 'num', text: String(i + 1) }), txt, el('div', {}, editBtn));
+    editBtn.addEventListener('click', () => {
+      const ta = el('textarea'); ta.value = q.text;
+      const save = el('button', { type: 'button', class: 'small primary', text: 'OK' });
+      txt.replaceChildren(ta, el('div', { class: 'buttons' }, save, delBtn));
+      editBtn.classList.add('hidden');
+      save.addEventListener('click', async () => {
+        const v = ta.value.trim();
+        if (v) { q.text = v; await put('contexts', current); }
+        renderCtx();
+      });
+    });
+    delBtn.addEventListener('click', async () => {
+      current.questions = current.questions.filter(x => x.id !== q.id);
+      await put('contexts', current);
+      renderCtx();
+    });
+    return row;
+  }
+  $('addQBtn').addEventListener('click', async () => {
+    const v = $('newQ').value.trim();
+    if (!v) return;
+    current.questions.push({ id: uid(), text: v, category: 'perso' });
+    await put('contexts', current);
+    $('newQ').value = '';
+    renderCtx();
+  });
+  $('delCtxBtn').addEventListener('click', async () => {
+    if (!confirm('Supprimer ce contexte ? Les réponses déjà enregistrées sont conservées.')) return;
+    await del('contexts', current.id);
+    current = null;
+    await renderHome();
+    showView('home');
+  });
+
+  // ---------- Séance ----------
+  let session = null;
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  async function startSession(exercise) {
+    const pitchMin = parseFloat((await getSetting('pitchMin')) || '2') || 2;
+    const items = exercise === 'pitch'
+      ? [{ id: 'pitch', text: PITCH_Q[current.lang] || PITCH_Q.fr, category: 'pitch', targetSec: Math.round(pitchMin * 60) }]
+      : shuffle(current.questions).slice(0, 5).map(q => ({ ...q, targetSec: 120 }));
+    session = { id: uid(), contextId: current.id, exercise, date: new Date().toISOString(), answerIds: [], items, index: 0, attempt: 1 };
+    showQuestion();
+    showView('session');
+  }
+  $('pitchBtn').addEventListener('click', () => startSession('pitch'));
+  $('qBtn').addEventListener('click', () => startSession('questions'));
+
+  function showQuestion() {
+    const it = session.items[session.index];
+    const lang = current.lang;
+    $('sessProgress').textContent = session.exercise === 'pitch'
+      ? (lang === 'en' ? 'Pitch' : 'Pitch')
+      : `Question ${session.index + 1} / ${session.items.length}`;
+    $('sessQuestion').textContent = it.text;
+    $('target').textContent = `Durée cible : ${fmtSec(it.targetSec)}`;
+    $('timer').textContent = '0:00'; $('timer').classList.remove('over');
+    $('recStatus').textContent = session.attempt > 1 ? `Tentative ${session.attempt}` : '';
+    $('answerBlock').classList.add('hidden');
+    $('rec').classList.remove('hidden');
+    $('nextBtn').textContent = session.index === session.items.length - 1 ? 'Terminer' : 'Suivante';
+    pending = null;
+  }
+
+  // ---------- Enregistrement + transcription ----------
+  let recording = false, startTs = 0, tick = null, mediaRecorder = null, chunks = [], stream = null, durationMs = 0, pending = null;
+  const fmt = ms => fmtSec(Math.floor(ms / 1000));
+  function fmtSec(s) { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   function pickMime() {
     if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
     return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
   }
   const extFor = type => (type.includes('webm') ? 'webm' : type.includes('ogg') ? 'ogg' : 'm4a');
 
-  async function transcribe(blob) {
+  async function transcribe(blob, lang) {
     const key = (await getSetting('routerKey')) || '';
     if (!key) throw new Error('aucune clé OpenRouter. Ajoute-la dans Réglages.');
     const model = (await getSetting('sttModel')) || 'mistralai/voxtral-mini-transcribe';
     const fd = new FormData();
     fd.append('file', blob, 'reponse.' + extFor(blob.type || ''));
     fd.append('model', model);
-    fd.append('language', $('lang').value);
+    fd.append('language', lang);
     const r = await fetch('https://openrouter.ai/api/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'X-Title': 'Entretiens' },
-      body: fd
+      method: 'POST', headers: { Authorization: 'Bearer ' + key, 'X-Title': 'Entretiens' }, body: fd
     });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+    if (!r.ok) throw await apiError(r);
+    const j = await r.json();
     return j.text || '';
   }
 
-  async function start() {
+  async function startRec() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
@@ -376,44 +716,90 @@
     recording = true;
     $('rec').classList.add('on'); $('rec').textContent = 'Stop';
     $('recStatus').textContent = 'Je vous écoute…';
-    $('resultBlock').classList.add('hidden');
+    $('answerBlock').classList.add('hidden');
     startTs = Date.now();
-    tick = setInterval(() => { $('timer').textContent = fmt(Date.now() - startTs); }, 250);
+    const target = session.items[session.index].targetSec * 1000;
+    tick = setInterval(() => {
+      const el2 = Date.now() - startTs;
+      $('timer').textContent = fmt(el2);
+      $('timer').classList.toggle('over', el2 > target);
+    }, 250);
   }
-
-  function stop() {
+  function stopRec() {
     recording = false;
     durationMs = Date.now() - startTs;
     clearInterval(tick);
     $('rec').classList.remove('on'); $('rec').textContent = 'Parler';
     if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
   }
-
   async function onStopped() {
     stream.getTracks().forEach(t => t.stop());
     const blob = new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/mp4' });
     $('player').src = URL.createObjectURL(blob);
-    $('resultBlock').classList.remove('hidden');
+    $('answerBlock').classList.remove('hidden');
+    $('rec').classList.add('hidden');
     $('transcript').value = '';
     $('stats').textContent = '';
-    $('rec').disabled = true;
-    $('recStatus').textContent = 'Transcription en cours…';
+    $('nextBtn').disabled = true;
+    $('recStatus').replaceChildren(el('span', { class: 'spinner' }), 'Transcription en cours…');
+    pending = { blob, durationMs };
     try {
-      const text = await transcribe(blob);
+      const text = await transcribe(blob, current.lang);
       $('transcript').value = text;
       const words = (text.match(/\S+/g) || []).length;
-      const mins = durationMs / 60000;
-      $('stats').textContent = `${words} mots en ${fmt(durationMs)} · ${Math.round(words / Math.max(mins, 0.01))} mots/min`;
-      $('recStatus').textContent = 'Terminé.';
+      $('stats').textContent = `${words} mots en ${fmt(durationMs)} · ${Math.round(words / Math.max(durationMs / 60000, 0.01))} mots/min`;
+      $('recStatus').textContent = '';
     } catch (e) {
-      $('recStatus').textContent = 'Transcription impossible : ' + e.message;
+      $('recStatus').textContent = 'Transcription impossible : ' + e.message + '. Tu peux saisir ou dicter le texte.';
     } finally {
-      $('rec').disabled = false;
+      $('nextBtn').disabled = false;
     }
   }
+  $('rec').addEventListener('click', () => (recording ? stopRec() : startRec()));
 
-  $('rec').addEventListener('click', () => (recording ? stop() : start()));
-  loadSettings();
+  async function saveAnswer() {
+    if (!pending) return;
+    const it = session.items[session.index];
+    const ans = {
+      id: uid(), sessionId: session.id, contextId: session.contextId, exercise: session.exercise,
+      questionId: it.id, questionText: it.text, category: it.category, lang: current.lang,
+      transcript: $('transcript').value.trim(), durationMs: pending.durationMs, targetSec: it.targetSec,
+      attempt: session.attempt, audio: pending.blob, date: new Date().toISOString()
+    };
+    await put('answers', ans);
+    session.answerIds.push(ans.id);
+    const { items, index, attempt, ...stored } = session;
+    stored.questionCount = items.length;
+    await put('sessions', stored);
+  }
+
+  $('retryBtn').addEventListener('click', async () => {
+    await saveAnswer();
+    session.attempt++;
+    showQuestion();
+  });
+  $('nextBtn').addEventListener('click', async () => {
+    await saveAnswer();
+    session.attempt = 1;
+    if (session.index < session.items.length - 1) {
+      session.index++;
+      showQuestion();
+    } else {
+      const n = session.answerIds.length;
+      $('doneSub').textContent = `${n} réponse${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''} · ${current.title || ctxLabel(current)}`;
+      showView('done');
+    }
+  });
+  $('quitBtn').addEventListener('click', () => {
+    if (recording) stopRec();
+    if (!confirm('Quitter la séance ? Les réponses déjà validées restent enregistrées.')) return;
+    renderCtx();
+    showView('ctx');
+  });
+  $('doneBtn').addEventListener('click', () => { renderCtx(); showView('ctx'); });
+
+  // ---------- Démarrage ----------
+  loadSettings().then(renderHome);
 })();
 </script>
 </body>
